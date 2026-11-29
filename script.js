@@ -6,17 +6,16 @@
       let threshold = Number(localStorage.getItem("airguard.threshold")) || 1800;
       let alarmActive = false;
       let alarmSilenced = false;
-      let audioContext;
-      let alarmOscillator;
-      let alarmModulator;
-      let alarmGain;
-      let alarmModulationGain;
+      let alarmSoundEnabled = false;
       let pollTimer;
       let isOffline = false;
 
       const statusCard = $("#status-card");
       const connection = $("#connection");
       const dialog = $("#settings-dialog");
+      const alarmAudio = new Audio("alarm.mp3");
+      alarmAudio.loop = true;
+      alarmAudio.preload = "auto";
 
       function setTheme(theme) {
         document.documentElement.dataset.theme = theme;
@@ -201,50 +200,29 @@
       }
 
       function startAlarm() {
-        if (!audioContext || audioContext.state !== "running" || alarmOscillator) return;
-        alarmOscillator = audioContext.createOscillator();
-        alarmModulator = audioContext.createOscillator();
-        alarmGain = audioContext.createGain();
-        alarmModulationGain = audioContext.createGain();
-        alarmOscillator.type = "sine";
-        alarmOscillator.frequency.setValueAtTime(770, audioContext.currentTime);
-        alarmModulator.type = "sine";
-        alarmModulator.frequency.setValueAtTime(.8, audioContext.currentTime);
-        alarmModulationGain.gain.setValueAtTime(110, audioContext.currentTime);
-        alarmGain.gain.setValueAtTime(.0001, audioContext.currentTime);
-        alarmGain.gain.linearRampToValueAtTime(.12, audioContext.currentTime + .05);
-        alarmModulator.connect(alarmModulationGain);
-        alarmModulationGain.connect(alarmOscillator.frequency);
-        alarmOscillator.connect(alarmGain);
-        alarmGain.connect(audioContext.destination);
-        alarmOscillator.start();
-        alarmModulator.start();
-        alarmOscillator.onended = () => {
-          alarmOscillator = null;
-          alarmModulator = null;
-          alarmGain = null;
-          alarmModulationGain = null;
-        };
+        if (!alarmSoundEnabled || !alarmActive || alarmSilenced || !alarmAudio.paused) return;
+        alarmAudio.play().catch((error) => {
+          console.error("Could not play alarm.mp3:", error);
+          $("#audio-state").textContent = "Could not play alarm.mp3; check the file and browser audio settings";
+        });
       }
 
       function stopAlarm() {
-        if (!alarmOscillator) return;
-        alarmOscillator.stop();
-        alarmModulator.stop();
+        alarmAudio.pause();
+        alarmAudio.currentTime = 0;
       }
 
-      async function enableAudio() {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) {
-          $("#audio-state").textContent = "Audio is not supported in this browser";
-          return;
-        }
-        audioContext = audioContext || new AudioContextClass();
-        await audioContext.resume();
+      function enableAudio() {
+        alarmSoundEnabled = true;
         $("#audio-state").textContent = "Alarm sound enabled";
         $("#audio-enable").textContent = "Alarm sound enabled";
         if (alarmActive && !alarmSilenced) startAlarm();
       }
+
+      alarmAudio.addEventListener("error", () => {
+        console.error("Could not load alarm.mp3:", alarmAudio.error);
+        $("#audio-state").textContent = "Could not load alarm.mp3; keep it beside index.html";
+      });
 
       $("#theme-toggle").addEventListener("click", () => {
         setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
