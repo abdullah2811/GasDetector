@@ -2,8 +2,10 @@
       const $ = (selector) => document.querySelector(selector);
       const history = [];
       const maxHistory = 60;
+      const maxReadingAgeMs = 10000;
       let endpoint = localStorage.getItem("airguard.endpoint") || "";
       let threshold = Number(localStorage.getItem("airguard.threshold")) || 1800;
+      let activeThreshold = threshold;
       let alarmActive = false;
       let alarmSilenced = false;
       let alarmSoundEnabled = false;
@@ -54,7 +56,11 @@
       function renderReading(reading, source) {
         const raw = Math.max(0, Math.min(4095, Math.round(Number(reading.adc ?? reading.raw ?? 0))));
         const voltage = Number.isFinite(Number(reading.voltage)) ? Number(reading.voltage) : raw / 4095 * 3.3;
-        const detected = reading.gasDetected === true || raw >= threshold;
+        const reportedThreshold = Number(reading.threshold);
+        activeThreshold = Number.isInteger(reportedThreshold) && reportedThreshold >= 0 && reportedThreshold <= 4095
+          ? reportedThreshold : threshold;
+        const detected = typeof reading.gasDetected === "boolean"
+          ? reading.gasDetected : raw >= activeThreshold;
         isOffline = false;
         updateConnection(source === "device" ? "live" : "", source === "device" ? "ESP32 connected" : "Demo mode");
         statusCard.classList.remove("unknown");
@@ -62,11 +68,11 @@
         $("#voltage-value").textContent = voltage.toFixed(2);
         $("#ppm-value").textContent = reading.ppm == null || !Number.isFinite(Number(reading.ppm))
           ? "Not calibrated" : `${Number(reading.ppm).toLocaleString(undefined, { maximumFractionDigits: 1 })} ppm*`;
-        $("#threshold-label").textContent = `${threshold.toLocaleString()} / 4,095 ADC`;
+        $("#threshold-label").textContent = `${activeThreshold.toLocaleString()} / 4,095 ADC`;
         $("#meter-fill").style.width = `${raw / 4095 * 100}%`;
         $("#meter-fill").classList.toggle("high", detected);
         $("#meter").setAttribute("aria-valuenow", String(raw));
-        $("#reading-level").textContent = detected ? "Alarm level" : raw >= threshold * .65 ? "Elevated" : "Low";
+        $("#reading-level").textContent = detected ? "Alarm level" : raw >= activeThreshold * .65 ? "Elevated" : "Low";
         $("#last-updated").textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
         $("#timestamp").textContent = new Date().toLocaleString();
         history.push({ raw, detected });
@@ -99,6 +105,12 @@
           const reading = await response.json();
           if (!reading || typeof reading !== "object" || (!("adc" in reading) && !("raw" in reading))) {
             throw new Error("Status endpoint must return a JSON object with an adc or raw value.");
+          }
+          if ("updatedAt" in reading) {
+            const readingAge = Date.now() - Number(reading.updatedAt);
+            if (!Number.isFinite(readingAge) || readingAge < -60000 || readingAge > maxReadingAgeMs) {
+              throw new Error("The latest sensor reading is stale or has an invalid timestamp.");
+            }
           }
           renderReading(reading, "device");
         } catch (error) {
@@ -155,7 +167,7 @@
           ctx.setLineDash([]);
           ctx.fillText(value === 4095 ? "4k" : value === 2048 ? "2k" : "0", padding.left - 7, y);
         });
-        const thresholdY = yFor(threshold);
+        const thresholdY = yFor(activeThreshold);
         ctx.beginPath();
         ctx.strokeStyle = danger;
         ctx.globalAlpha = .65;
@@ -257,6 +269,7 @@
         $("#endpoint-input").setCustomValidity("");
         endpoint = input;
         threshold = parsedThreshold;
+        activeThreshold = threshold;
         localStorage.setItem("airguard.endpoint", endpoint);
         localStorage.setItem("airguard.threshold", String(threshold));
         history.length = 0;
