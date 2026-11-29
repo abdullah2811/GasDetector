@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1017">
+  <title>Airguard — Gas Monitor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c2.8 3.5 5.2 6.4 5.2 10a5.2 5.2 0 1 1-10.4 0c0-3.6 2.4-6.5 5.2-10Z"/><path d="M9.8 14.5a2.3 2.3 0 0 0 2.3 2.3"/></svg>
+        </div>
+        <div><div class="brand-name">airguard</div><div class="brand-caption">Connected air monitor</div></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+          <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        </button>
+        <button class="button" id="settings-open" type="button">Device settings</button>
+      </div>
+    </header>
+
+    <div class="headline-row">
+      <div>
+        <div class="eyebrow">Environmental safety</div>
+        <h1>Gas monitor</h1>
+        <p class="intro">A clear view of your space, powered by an ESP32 and MQ-2 sensor.</p>
+      </div>
+      <div class="connection" id="connection"><span class="connection-dot"></span><span id="connection-text">Demo mode</span></div>
+    </div>
+
+    <section class="alert-banner" id="alert-banner" role="alert" aria-live="assertive">
+      <div class="alert-copy">
+        <div class="alert-symbol" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.4 2.8 17.1A1.8 1.8 0 0 0 4.4 20h15.2a1.8 1.8 0 0 0 1.6-2.9L13.7 4.4a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/></svg>
+        </div>
+        <div><div class="alert-title">Gas detected — take care</div><div class="alert-subtitle" id="alert-subtitle">The MQ-2 reading is above the configured alarm threshold.</div></div>
+      </div>
+      <button class="button danger" id="alarm-toggle" type="button">Silence alarm</button>
+    </section>
+
+    <div class="main-grid">
+      <section class="card status-card" id="status-card" aria-labelledby="status-heading">
+        <div class="section-heading">
+          <div class="section-title" id="status-heading">Current air status</div>
+          <div class="mini-label" id="last-updated">Waiting for first reading</div>
+        </div>
+        <div class="status-display">
+          <div class="status-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c2.8 3.5 5.2 6.4 5.2 10a5.2 5.2 0 1 1-10.4 0c0-3.6 2.4-6.5 5.2-10Z"/><path d="M9.8 14.5a2.3 2.3 0 0 0 2.3 2.3"/></svg>
+          </div>
+          <div><div class="status-word" id="status-word">Air looks clear</div><div class="status-description" id="status-description">No gas alert reported by the sensor.</div></div>
+        </div>
+        <div class="status-line"><span>Sensor</span><strong>MQ-2 · ESP32</strong></div>
+        <div class="status-line"><span>Alarm threshold</span><strong id="threshold-label">1,800 / 4,095 ADC</strong></div>
+      </section>
+
+      <section class="card sensor-card" aria-labelledby="reading-heading">
+        <div class="section-heading">
+          <div class="section-title" id="reading-heading">Sensor reading</div>
+          <div class="sensor-chip">ANALOG · ADC</div>
+        </div>
+        <div class="reading-head">
+          <div><div class="reading-value"><span id="raw-value">742</span><span class="reading-unit">/ 4,095</span></div><div class="reading-caption">Raw sensor signal</div></div>
+          <div class="mini-label" id="reading-level">Low</div>
+        </div>
+        <div class="meter" role="meter" aria-label="Sensor signal level" aria-valuemin="0" aria-valuemax="4095" aria-valuenow="742" id="meter"><div class="meter-fill" id="meter-fill"></div></div>
+        <div class="meter-labels"><span>Low</span><span>Elevated</span><span>Alarm</span></div>
+        <div class="reading-detail">
+          <div class="detail-box"><div class="detail-label">ADC voltage (approx.)</div><div class="detail-value"><span id="voltage-value">0.60</span> V</div></div>
+          <div class="detail-box"><div class="detail-label">Estimated concentration</div><div class="detail-value" id="ppm-value">Not calibrated</div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="lower-grid">
+      <section class="card chart-card" aria-labelledby="history-heading">
+        <div class="section-heading">
+          <div><div class="section-title" id="history-heading">Signal history</div><div class="mini-label">Recent sensor readings</div></div>
+          <div class="mini-label" id="history-range">Last 60 samples</div>
+        </div>
+        <div class="chart-wrap"><canvas id="history-chart" aria-label="Graph of recent MQ-2 sensor readings"></canvas><div class="chart-empty" id="chart-empty">History will appear as readings arrive.</div></div>
+      </section>
+      <section class="card info-card" aria-labelledby="coverage-heading">
+        <div class="section-heading"><div class="section-title" id="coverage-heading">What the MQ-2 responds to</div></div>
+        <div class="gas-list">
+          <div class="gas-row"><span class="gas-dot"></span> LPG</div>
+          <div class="gas-row"><span class="gas-dot"></span> Propane</div>
+          <div class="gas-row"><span class="gas-dot"></span> Hydrogen</div>
+          <div class="gas-row"><span class="gas-dot"></span> Methane</div>
+          <div class="gas-row"><span class="gas-dot"></span> Smoke</div>
+          <div class="gas-row"><span class="gas-dot"></span> Alcohol vapour</div>
+        </div>
+        <div class="note"><strong>Good to know</strong> The MQ-2 is a broad-response sensor. It cannot tell which gas caused a reading. Accurate ppm estimates need a warmed-up, calibrated sensor and gas-specific conversion; treat this dashboard as an alert, not a certified safety instrument.</div>
+      </section>
+    </div>
+
+    <footer class="footer-row">
+      <span>Last update: <span id="timestamp">—</span></span>
+      <span><a class="footer-link" id="audio-enable" role="button" tabindex="0">Enable alarm sound</a> · <span id="audio-state">Sound is off until enabled</span></span>
+    </footer>
+  </main>
+
+  <dialog id="settings-dialog">
+    <form class="dialog-body" id="settings-form">
+      <div class="dialog-title">Connect your device</div>
+      <p class="dialog-description">Enter an endpoint on your network that returns the ESP32's latest sensor reading. Leave it empty to use demo mode.</p>
+      <label class="field-label" for="endpoint-input">Status endpoint</label>
+      <input class="text-input" id="endpoint-input" type="url" placeholder="http://192.168.4.1/api/status" autocomplete="url">
+      <label class="field-label" for="threshold-input">Alarm threshold (raw ADC, 0–4095)</label>
+      <input class="text-input" id="threshold-input" type="number" min="0" max="4095" step="1" value="1800">
+      <div class="mini-label" style="margin-top:10px">Expected JSON: {"gasDetected":false,"adc":742,"voltage":0.60,"ppm":null}</div>
+      <div class="dialog-actions"><button class="button" type="button" id="settings-cancel">Cancel</button><button class="button primary" type="submit">Save connection</button></div>
+    </form>
+  </dialog>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
