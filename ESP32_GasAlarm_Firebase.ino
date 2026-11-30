@@ -8,13 +8,13 @@
 #include <WiFiClientSecure.h>
 #include <FirebaseClient.h>
 
-const char *WIFI_SSID = "GasDetect";
-const char *WIFI_PASSWORD = "28112003A";
+const char *WIFI_SSID = "YOUR_WIFI_SSID";
+const char *WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 
-const char *FIREBASE_API_KEY = "AIzaSyAc_xrlGqncV4y_jmGWALvuUnJ-mHiJ-Zc";
-const char *FIREBASE_DATABASE_URL = "https://gasdetect-5a020-default-rtdb.asia-southeast1.firebasedatabase.app";
-const char *FIREBASE_DEVICE_EMAIL = "abdullahiar2811@gmail.com";
-const char *FIREBASE_DEVICE_PASSWORD = "28112003";
+const char *FIREBASE_API_KEY = "YOUR_FIREBASE_API_KEY";
+const char *FIREBASE_DATABASE_URL = "YOUR_FIREBASE_DATABASE_URL";
+const char *FIREBASE_DEVICE_EMAIL = "YOUR_FIREBASE_DEVICE_EMAIL";
+const char *FIREBASE_DEVICE_PASSWORD = "YOUR_FIREBASE_DEVICE_PASSWORD";
 
 const char FIREBASE_ROOT_CA[] PROGMEM = R"PEM(
 -----BEGIN CERTIFICATE-----
